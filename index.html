@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Arena Faunadex</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #0b1020;
+            color: white;
+            text-align: center;
+        }
+
+        /* CABEÇALHO */
+        header {
+            background-color: #183C63;
+            color: white;
+            padding: 20px;
+            border-bottom: 3px solid #00ffff;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        header p {
+            margin-bottom: 0;
+        }
+
+        /* CONTEÚDO PRINCIPAL */
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* ARENA */
+        .arena {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+        }
+
+        /* MÃOS */
+        .mao {
+            width: 250px;
+        }
+
+        .mao h2,
+        .tabuleiro h2 {
+            margin-bottom: 20px;
+        }
+
+        .mao-cartas {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* CARTAS */
+        .carta {
+            width: 120px;
+            height: 160px;
+
+            background: linear-gradient(
+                135deg,
+                #183C63,
+                #2563a6
+            );
+
+            border: 3px solid #00ffff;
+            border-radius: 12px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            cursor: grab;
+
+            transition: 0.2s;
+        }
+
+        .carta:hover {
+            transform: scale(1.05);
+        }
+
+        .carta:active {
+            cursor: grabbing;
+        }
+
+        .nome {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .forca {
+            font-size: 30px;
+        }
+
+        /* TABULEIRO */
+        .tabuleiro {
+            flex: 1;
+        }
+
+        .grade {
+            display: grid;
+
+            grid-template-columns: repeat(3, 120px);
+            grid-template-rows: repeat(3, 160px);
+
+            gap: 8px;
+
+            justify-content: center;
+
+            padding: 15px;
+
+            background-color: #111827;
+
+            border: 4px solid #00ffff;
+            border-radius: 15px;
+        }
+
+        /* CASAS VAZIAS */
+        .casa {
+            border: 2px dashed #4b6680;
+            border-radius: 8px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background-color: #182536;
+
+            transition: 0.2s;
+        }
+
+        /* EFEITO QUANDO A CARTA ESTÁ SENDO ARRASTADA */
+        .segurando {
+            opacity: 0.5;
+            transform: scale(1.1);
+            border-color: #00ffff;
+        }
+
+        /* EFEITO QUANDO PASSA A CARTA SOBRE A CASA */
+        .casa.destino {
+            border-color: #00ffff;
+            background-color: #203d55;
+        }
+
+        /* CARTA DO INIMIGO */
+        .inimiga {
+            background-color: #5b1d1d;
+            border-color: #ff5555;
+        }
+
+        /* RESPONSIVIDADE */
+        @media (max-width: 900px) {
+
+            .arena {
+                flex-direction: column;
+            }
+
+            .mao {
+                width: 100%;
+            }
+
+            .mao-cartas {
+                flex-direction: row;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- CABEÇALHO -->
+    <header>
+
+        <h1>⚔️ Arena Faunadex</h1>
+
+        <p>
+            Arraste suas cartas para o tabuleiro!
+        </p>
+
+    </header>
+
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main>
+
+        <section class="arena">
+
+
+            <!-- MÃO DO JOGADOR -->
+            <div class="mao">
+
+                <h2>🃏 Suas Cartas</h2>
+
+                <div
+                    id="maoAliado"
+                    class="mao-cartas">
+                </div>
+
+            </div>
+
+
+            <!-- TABULEIRO -->
+            <div class="tabuleiro">
+
+                <h2>⚔️ Tabuleiro</h2>
+
+                <div class="grade">
+
+                    <div class="casa"></div>
+                    <div class="casa"></div>
+                    <div class="casa"></div>
+
+                    <div class="casa"></div>
+                    <div class="casa"></div>
+                    <div class="casa"></div>
+
+                    <div class="casa"></div>
+                    <div class="casa"></div>
+                    <div class="casa"></div>
+
+                </div>
+
+            </div>
+
+
+            <!-- MÃO DO INIMIGO -->
+            <div class="mao">
+
+                <h2>👾 Inimigo</h2>
+
+                <div class="mao-cartas">
+
+                    <div class="carta inimiga">
+                        ?
+                    </div>
+
+                    <div class="carta inimiga">
+                        ?
+                    </div>
+
+                    <div class="carta inimiga">
+                        ?
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- JAVASCRIPT -->
+    <script>
+
+        /*
+        ============================================
+        CARTAS DO JOGADOR
+        ============================================
+        */
+
+        const cartas = [
+
+            {
+                nome: "Lobo",
+                forca: 5
+            },
+
+            {
+                nome: "Raposa",
+                forca: 7
+            },
+
+            {
+                nome: "Águia",
+                forca: 8
+            },
+
+            {
+                nome: "Tigre",
+                forca: 9
+            },
+
+            {
+                nome: "Urso",
+                forca: 10
+            }
+
+        ];
+
+
+        /*
+        ============================================
+        ENCONTRA A MÃO DO JOGADOR
+        ============================================
+        */
+
+        const maoAliado =
+            document.querySelector("#maoAliado");
+
+
+        /*
+        ============================================
+        CRIA AS CARTAS
+        ============================================
+        */
+
+        cartas.forEach((cartaDado) => {
+
+
+            /*
+            Cria uma div para representar
+            a carta.
+            */
+
+            const cartaElemento =
+                document.createElement("div");
+
+
+            /*
+            Adiciona a classe carta.
+            */
+
+            cartaElemento.classList.add("carta");
+
+
+            /*
+            Coloca o nome e a força
+            dentro da carta.
+            */
+
+            cartaElemento.innerHTML = `
+
+                <div class="nome">
+                    ${cartaDado.nome}
+                </div>
+
+                <div class="forca">
+                    ⚡ ${cartaDado.forca}
+                </div>
+
+            `;
+
+
+            /*
+            ========================================
+            PERMISSÃO PARA ARRASTAR
+            ========================================
+            */
+
+            cartaElemento.setAttribute(
+                "draggable",
+                "true"
+            );
+
+
+            /*
+            ========================================
+            DRAGSTART
+            ========================================
+            Executado quando começamos a
+            arrastar a carta.
+            ========================================
+            */
+
+            cartaElemento.addEventListener(
+                "dragstart",
+                (evento) => {
+
+
+                    /*
+                    Adiciona o efeito visual.
+                    */
+
+                    cartaElemento.classList.add(
+                        "segurando"
+                    );
+
+
+                    /*
+                    Guarda a força da carta
+                    no dataTransfer.
+                    */
+
+                    evento.dataTransfer.setData(
+                        "text/plain",
+                        cartaDado.forca
+                    );
+
+
+                    /*
+                    Guarda também o nome.
+                    */
+
+                    evento.dataTransfer.setData(
+                        "cartaNome",
+                        cartaDado.nome
+                    );
+
+
+                    console.log(
+                        "Carta arrastada:",
+                        cartaDado.nome
+                    );
+
+                }
+            );
+
+
+            /*
+            ========================================
+            DRAGEND
+            ========================================
+            Executado quando terminamos
+            de arrastar.
+            ========================================
+            */
+
+            cartaElemento.addEventListener(
+                "dragend",
+                () => {
+
+
+                    /*
+                    Remove o efeito visual.
+                    */
+
+                    cartaElemento.classList.remove(
+                        "segurando"
+                    );
+
+
+                    /*
+                    Remove os efeitos das casas.
+                    */
+
+                    casas.forEach((casa) => {
+
+                        casa.classList.remove(
+                            "destino"
+                        );
+
+                    });
+
+                }
+            );
+
+
+            /*
+            ========================================
+            COLOCA A CARTA NA MÃO
+            ========================================
+            */
+
+            maoAliado.appendChild(
+                cartaElemento
+            );
+
+        });
+
+
+        /*
+        ============================================
+        CASAS DO TABULEIRO
+        ============================================
+        */
+
+        const casas =
+            document.querySelectorAll(".casa");
+
+
+        /*
+        ============================================
+        DRAGOVER
+        ============================================
+        Permite que a carta seja solta
+        dentro da casa.
+        ============================================
+        */
+
+        casas.forEach((casa) => {
+
+
+            casa.addEventListener(
+                "dragover",
+                (evento) => {
+
+                    /*
+                    Impede o comportamento padrão.
+                    */
+
+                    evento.preventDefault();
+
+
+                    /*
+                    Mostra visualmente que a
+                    casa pode receber a carta.
+                    */
+
+                    casa.classList.add(
+                        "destino"
+                    );
+
+                }
+            );
+
+
+            /*
+            ========================================
+            DRAGLEAVE
+            ========================================
+            Quando a carta sai da casa.
+            ========================================
+            */
+
+            casa.addEventListener(
+                "dragleave",
+                () => {
+
+                    casa.classList.remove(
+                        "destino"
+                    );
+
+                }
+            );
+
+
+            /*
+            ========================================
+            DROP
+            ========================================
+            Quando soltamos a carta.
+            ========================================
+            */
+
+            casa.addEventListener(
+                "drop",
+                (evento) => {
+
+
+                    /*
+                    Impede o comportamento padrão.
+                    */
+
+                    evento.preventDefault();
+
+
+                    /*
+                    Pega os dados guardados
+                    no dataTransfer.
+                    */
+
+                    const forca =
+                        evento.dataTransfer.getData(
+                            "text/plain"
+                        );
+
+
+                    const nome =
+                        evento.dataTransfer.getData(
+                            "cartaNome"
+                        );
+
+
+                    /*
+                    Verifica se a casa já
+                    possui uma carta.
+                    */
+
+                    if (casa.children.length > 0) {
+
+                        alert(
+                            "Essa casa já possui uma carta!"
+                        );
+
+                        return;
+
+                    }
+
+
+                    /*
+                    Cria uma nova carta
+                    para colocar no tabuleiro.
+                    */
+
+                    const cartaNaMesa =
+                        document.createElement("div");
+
+
+                    cartaNaMesa.classList.add(
+                        "carta"
+                    );
+
+
+                    cartaNaMesa.innerHTML = `
+
+                        <div class="nome">
+                            ${nome}
+                        </div>
+
+                        <div class="forca">
+                            ⚡ ${forca}
+                        </div>
+
+                    `;
+
+
+                    /*
+                    Coloca a carta
+                    dentro da casa.
+                    */
+
+                    casa.appendChild(
+                        cartaNaMesa
+                    );
+
+
+                    /*
+                    Remove o efeito visual.
+                    */
+
+                    casa.classList.remove(
+                        "destino"
+                    );
+
+
+                    console.log(
+                        "Carta colocada no tabuleiro:",
+                        nome,
+                        "Força:",
+                        forca
+                    );
+
+                }
+            );
+
+        });
+
+    </script>
+
+</body>
+
+</html>
